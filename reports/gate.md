@@ -13,13 +13,31 @@ make check
 
 PR #11 仅改部署相关路径时未产生检查。PR #13 的回归用例读取工作流，要求 pull_request 不设置路径过滤。[回归测试提交](https://github.com/Eppiehu/campusclaw-nexus-group-project/commit/481d9cfcfd8ad0fe94b74906b61ed26b0f03b2b1) · [PR 检查记录](https://github.com/Eppiehu/campusclaw-nexus-group-project/pull/13/checks)。
 
-主分支保护的初次查询返回 required_status_checks.contexts 为空。仓库管理员须在 main 的有效保护规则里要求 Nexus quality gate 成功。只有 GitHub 显示该必需检查阻止合并时，才可计为拦截证据。
-
-## 实际运行记录
+## 第一次回归测试
 
 | 提交 | 手段和判据 | GitHub Actions 结果 |
 |---|---|---|
 | `481d9cf` | 回归用例检查所有 PR 都能收到状态检查。原工作流设置了路径过滤，部署变更可能被跳过。 | [后端失败](https://github.com/Eppiehu/campusclaw-nexus-group-project/actions/runs/46273834925/job/141380477432)，同轮前端通过。 |
 | `ff97d45` | 移除 PR 路径过滤，调用与验收机相同的 `make check`，任一阶段返回非零即失败。 | [Linux 完整检查通过](https://github.com/Eppiehu/campusclaw-nexus-group-project/actions/runs/46273959704/job/141380875720)。 |
 
-管理员在已登录 GitHub CLI 的 Bash 环境执行 `bash scripts/require-quality-gate.sh`，脚本创建单独的 main 规则并回读实际生效的检查。上述红绿记录证明检查实际运行；本次红灯发生时查到的 main 必需检查列表为空，不能用它证明曾由该检查强制拦截合并。启用规则后应在独立 PR 再验证一次失败状态并保留页面记录。
+## main 强制门禁实测
+
+2026-11-29，仓库管理员启用了[规则集 28339047](https://github.com/Eppiehu/campusclaw-nexus-group-project/rules/28339047)。回读 main 生效规则，GitHub Actions（应用 ID 15368）的 Nexus quality gate 为必需检查。可用下列只读命令核对当前设置。
+
+```bash
+gh api repos/Eppiehu/campusclaw-nexus-group-project/rules/branches/main --jq '.[] | select(.type=="required_status_checks") | .parameters.required_status_checks'
+```
+
+[验证 PR #14](https://github.com/Eppiehu/campusclaw-nexus-group-project/pull/14) 以 main 为目标，复现与修复均在独立分支。
+
+| 提交 | 观察结果 | 证据 |
+|---|---|---|
+| 16fac99 | 恢复路径过滤后，test_every_pull_request_receives_the_gate 失败，其余 45 项通过。此时 gh pr checks 14 --required 返回 Nexus quality gate fail，退出码 1，GitHub API 返回 mergeable_state=blocked。 | [失败日志](https://github.com/Eppiehu/campusclaw-nexus-group-project/actions/runs/46275792408/job/141386651164) |
+| 18d38d5 | 恢复面向所有 PR 的触发条件，同一必需检查通过。组员评审是独立的合并条件。 | [通过日志](https://github.com/Eppiehu/campusclaw-nexus-group-project/actions/runs/46276059800/job/141387456078) |
+
+复核历史结果可运行以下命令。第一条应返回非零，第二条应返回零。
+
+```bash
+gh run view 46275792408 -R Eppiehu/campusclaw-nexus-group-project --exit-status
+gh run view 46276059800 -R Eppiehu/campusclaw-nexus-group-project --exit-status
+```
