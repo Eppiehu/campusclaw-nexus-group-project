@@ -1,6 +1,7 @@
 name: Nexus checks
 on:
   pull_request:
+    paths: ["app/**", "tests_nexus/**", ".github/workflows/**"]
   push:
     branches: [main]
 permissions:
