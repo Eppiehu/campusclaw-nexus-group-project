@@ -41,3 +41,20 @@ gh api repos/Eppiehu/campusclaw-nexus-group-project/rules/branches/main --jq '.[
 gh run view 46275792408 -R Eppiehu/campusclaw-nexus-group-project --exit-status
 gh run view 46276059800 -R Eppiehu/campusclaw-nexus-group-project --exit-status
 ```
+
+## 本地 Linux 复跑（2026-12-03）
+
+环境：WSL2 Ubuntu 22.04.5 LTS，Docker 29.1.3，GNU Make 4.3；检出 `19256c4`。两条命令依次执行，输出用 `tee` 保存后摘录关键行，全过程见演示录屏。
+
+```text
+$ make check-security 2>&1 | tee ~/check-security.log      # 退出码 0
+$ make check 2>&1 | tee ~/check.log                        # 退出码 0
+$ grep -E '[0-9]+ passed' ~/check-security.log ~/check.log
+/home/spark/check-security.log:7 passed, 5 warnings in 3.39s
+/home/spark/check.log:47 passed, 8 warnings in 32.17s
+$ grep -A9 'Report Summary' ~/check.log                    # Trivy
+requirements.txt    pip   Vulnerabilities 0
+web/pnpm-lock.yaml  pnpm  Vulnerabilities 0
+$ grep -E 'built in' ~/check.log
+✓ built in 5.52s
+```
